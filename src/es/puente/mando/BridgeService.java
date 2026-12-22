@@ -46,6 +46,8 @@ public class BridgeService extends AccessibilityService {
 
     private Mode mode = Mode.MUSIC;
     private String lastPlayer;
+    private String lastApp;
+    private volatile boolean connected;
 
     private final BroadcastReceiver bluetooth = new BroadcastReceiver() {
         @Override public void onReceive(Context c, Intent i) {
@@ -70,7 +72,21 @@ public class BridgeService extends AccessibilityService {
         return false;
     }
 
-    @Override public void onAccessibilityEvent(AccessibilityEvent event) { }
+    /** Al abrir NConnect: modo moto y, si el mando no está conectado, vuelve a buscarlo. */
+    @Override public void onAccessibilityEvent(AccessibilityEvent event) {
+        String app = String.valueOf(event.getPackageName());
+        // La barra de volumen y las notificaciones no cuentan como cambiar de app.
+        if (app.equals("com.android.systemui") || app.equals(lastApp)) return;
+        lastApp = app;
+        if (!app.equals(MOTO_APP)) return;
+        Log.i(TAG, "NConnect abierta, conectado " + connected);
+        if (mode != Mode.MOTO) setMode(Mode.MOTO);
+        if (!connected) {
+            close();
+            connect();
+        }
+    }
+
     @Override public void onInterrupt() { }
 
     private void connect() {
@@ -92,12 +108,14 @@ public class BridgeService extends AccessibilityService {
             Log.w(TAG, e);
         }
         gatt = null;
+        connected = false;
     }
 
     private final BluetoothGattCallback callback = new BluetoothGattCallback() {
         @Override public void onConnectionStateChange(BluetoothGatt g, int status, int state) {
             Log.i(TAG, "estado " + state + " status " + status);
-            if (state == BluetoothProfile.STATE_CONNECTED) g.discoverServices();
+            connected = state == BluetoothProfile.STATE_CONNECTED;
+            if (connected) g.discoverServices();
         }
 
         @Override public void onServicesDiscovered(BluetoothGatt g, int status) {
@@ -148,9 +166,7 @@ public class BridgeService extends AccessibilityService {
     private void press(Keys.Button button) {
         Log.i(TAG, "boton " + button + " modo " + mode);
         if (button == Keys.Button.CAMERA) {
-            mode = Mode.values()[(mode.ordinal() + 1) % Mode.values().length];
-            getSharedPreferences("puente", MODE_PRIVATE).edit().putString("modo", mode.name()).apply();
-            say(mode.label);
+            setMode(Mode.values()[(mode.ordinal() + 1) % Mode.values().length]);
         } else if (mode == Mode.MOTO) {
             moto(button, KeyEvent.ACTION_DOWN);
         } else if (mode == Mode.DPAD) {
@@ -172,6 +188,12 @@ public class BridgeService extends AccessibilityService {
                 default -> assistant();
             }
         }
+    }
+
+    private void setMode(Mode next) {
+        mode = next;
+        getSharedPreferences("puente", MODE_PRIVATE).edit().putString("modo", mode.name()).apply();
+        say(mode.label);
     }
 
     private void release(Keys.Button button) {

@@ -37,6 +37,7 @@ public class MainActivity extends Activity {
         box.addView(player);
         setContentView(box);
 
-        requestPermissions(new String[]{Manifest.permission.BLUETOOTH_CONNECT}, 1);
+        requestPermissions(new String[]{
+                Manifest.permission.BLUETOOTH_CONNECT, Manifest.permission.POST_NOTIFICATIONS}, 1);
     }
 }

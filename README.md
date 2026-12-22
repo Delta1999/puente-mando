@@ -4,7 +4,7 @@ App Android que convierte el mando de manillar **LIVALL BR80** (pensado solo par
 
 ## Modos
 
-El botón de cámara cambia de modo y la app recuerda el último.
+El botón de cámara cambia de modo y la app recuerda el último. Al abrir NConnect pasa sola a modo moto y, si hace falta, reconecta el mando.
 
 | Botón | Música | Moto (NConnect) | Dpad |
 |---|---|---|---|
@@ -43,9 +43,10 @@ Antes, pon la dirección Bluetooth de tu mando en `ADDRESS`, en `src/es/puente/m
 adb install -r puente-mando.apk
 ```
 
-Al abrir la app hay que dar tres permisos:
+Al abrir la app hay que dar cuatro permisos:
 
 - **Bluetooth**, para conectar con el mando.
+- **Notificaciones**, para que se vean los avisos de conexión y de modo.
 - **Accesibilidad**, para enviar el dpad. No lee la pantalla.
 - **Acceso a notificaciones**, que Android exige para elegir a qué reproductor van las órdenes. No lee las notificaciones.
 
