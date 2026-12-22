@@ -130,6 +130,7 @@ public class BridgeService extends AccessibilityService {
     }
 
     private void press(Keys.Button button) {
+        Log.i(TAG, "boton " + button + " modo " + (dpad ? "dpad" : "musica"));
         if (button == Keys.Button.CAMERA) {
             dpad = !dpad;
             say(dpad ? "Modo DPAD" : "Modo música");
