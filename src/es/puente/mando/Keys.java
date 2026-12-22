@@ -1,6 +1,6 @@
 package es.puente.mando;
 
-/** Códigos del LIVALL BR80V3. Al soltar manda otro código (0x2x) que aquí se ignora. */
+/** Códigos del LIVALL BR80V3. Al soltar manda otro código (0x2x). */
 public final class Keys {
     public enum Button { UP, DOWN, LEFT, RIGHT, CENTER, CAMERA, VOICE }
 
@@ -15,5 +15,10 @@ public final class Keys {
             case 0x1D: return Button.VOICE;
             default: return null;
         }
+    }
+
+    public static Button decodeRelease(int code) {
+        if (code == 0x2D) return Button.VOICE;
+        return code >= 0x22 && code <= 0x29 ? decode(code - 0x20) : null;
     }
 }

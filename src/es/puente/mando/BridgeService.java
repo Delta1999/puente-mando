@@ -26,6 +26,7 @@ import android.view.accessibility.AccessibilityEvent;
 import android.widget.Toast;
 
 import java.util.ArrayDeque;
+import java.util.List;
 import java.util.UUID;
 
 /** Es un servicio de accesibilidad porque solo así Android deja enviar un dpad. */
@@ -37,7 +38,13 @@ public class BridgeService extends AccessibilityService {
     private final Handler main = new Handler(Looper.getMainLooper());
     private final ArrayDeque<BluetoothGattDescriptor> pending = new ArrayDeque<>();
     private BluetoothGatt gatt;
-    private boolean dpad;
+    private enum Mode {
+        MUSIC("Modo música"), MOTO("Modo moto"), DPAD("Modo DPAD");
+        final String label;
+        Mode(String label) { this.label = label; }
+    }
+
+    private Mode mode = Mode.MUSIC;
     private String lastPlayer;
 
     private final BroadcastReceiver bluetooth = new BroadcastReceiver() {
@@ -52,6 +59,7 @@ public class BridgeService extends AccessibilityService {
     }
 
     @Override protected void onServiceConnected() {
+        mode = Mode.valueOf(getSharedPreferences("puente", MODE_PRIVATE).getString("modo", Mode.MUSIC.name()));
         registerReceiver(bluetooth, new IntentFilter("android.bluetooth.adapter.action.STATE_CHANGED"));
         connect();
     }
@@ -108,6 +116,8 @@ public class BridgeService extends AccessibilityService {
             Log.i(TAG, "codigo " + Integer.toHexString(value[0] & 0xFF));
             Keys.Button button = Keys.decode(value[0] & 0xFF);
             if (button != null) main.post(() -> press(button));
+            Keys.Button released = Keys.decodeRelease(value[0] & 0xFF);
+            if (released != null) main.post(() -> release(released));
         }
     };
 
@@ -132,15 +142,18 @@ public class BridgeService extends AccessibilityService {
         if (c == null) return;
         g.writeCharacteristic(c, new byte[]{(byte) 0xFF}, BluetoothGattCharacteristic.WRITE_TYPE_NO_RESPONSE);
         Log.i(TAG, "mando activado");
-        main.post(() -> say("Mando conectado"));
+        main.post(() -> say("Mando conectado · " + mode.label));
     }
 
     private void press(Keys.Button button) {
-        Log.i(TAG, "boton " + button + " modo " + (dpad ? "dpad" : "musica"));
+        Log.i(TAG, "boton " + button + " modo " + mode);
         if (button == Keys.Button.CAMERA) {
-            dpad = !dpad;
-            say(dpad ? "Modo DPAD" : "Modo música");
-        } else if (dpad) {
+            mode = Mode.values()[(mode.ordinal() + 1) % Mode.values().length];
+            getSharedPreferences("puente", MODE_PRIVATE).edit().putString("modo", mode.name()).apply();
+            say(mode.label);
+        } else if (mode == Mode.MOTO) {
+            moto(button, KeyEvent.ACTION_DOWN);
+        } else if (mode == Mode.DPAD) {
             performGlobalAction(switch (button) {
                 case UP -> GLOBAL_ACTION_DPAD_UP;
                 case DOWN -> GLOBAL_ACTION_DPAD_DOWN;
@@ -159,6 +172,41 @@ public class BridgeService extends AccessibilityService {
                 default -> assistant();
             }
         }
+    }
+
+    private void release(Keys.Button button) {
+        if (mode == Mode.MOTO && button != Keys.Button.CAMERA) moto(button, KeyEvent.ACTION_UP);
+    }
+
+    /**
+     * NConnect aprende y ejecuta las teclas que llegan a su sesión multimedia, también en segundo plano.
+     * Son teclas que los auriculares no suelen enviar, para que no se confundan con el mando.
+     */
+    private void moto(Keys.Button button, int action) {
+        int key = switch (button) {
+            case UP -> KeyEvent.KEYCODE_MEDIA_REWIND;
+            case DOWN -> KeyEvent.KEYCODE_MEDIA_FAST_FORWARD;
+            case LEFT -> KeyEvent.KEYCODE_MEDIA_STOP;
+            case RIGHT -> KeyEvent.KEYCODE_MEDIA_RECORD;
+            case CENTER -> KeyEvent.KEYCODE_HEADSETHOOK;
+            default -> KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE;
+        };
+        try {
+            for (MediaController c : sessions()) {
+                if (!c.getPackageName().equals(MOTO_APP)) continue;
+                boolean ok = c.dispatchMediaButtonEvent(new KeyEvent(action, key));
+                Log.i(TAG, "NConnect " + button + (action == KeyEvent.ACTION_DOWN ? " baja " : " sube ") + ok);
+                return;
+            }
+            say("NConnect no está escuchando: ábrela");
+        } catch (SecurityException e) {
+            say("Falta el permiso: abre Puente Mando");
+        }
+    }
+
+    private List<MediaController> sessions() {
+        return getSystemService(MediaSessionManager.class)
+                .getActiveSessions(new ComponentName(this, SessionAccess.class));
     }
 
     private void volume(int direction) {
@@ -188,8 +236,7 @@ public class BridgeService extends AccessibilityService {
     /** El que suena; si no suena ninguno, el último que sonó. */
     private MediaController player() {
         MediaController fallback = null;
-        for (MediaController c : getSystemService(MediaSessionManager.class)
-                .getActiveSessions(new ComponentName(this, SessionAccess.class))) {
+        for (MediaController c : sessions()) {
             PlaybackState state = c.getPlaybackState();
             // La app de la moto finge estar reproduciendo y abre Maps al recibir "play".
             if (state == null || c.getPackageName().equals(MOTO_APP)) continue;
