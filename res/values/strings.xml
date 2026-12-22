@@ -2,6 +2,7 @@
 <resources>
     <string name="app_name">Puente Mando</string>
     <string name="open_accessibility">Abrir Accesibilidad</string>
+    <string name="open_player">Permitir elegir reproductor</string>
     <string name="service_description">Convierte las pulsaciones del mando LIVALL BR80 en controles de música o dpad. No lee el contenido de la pantalla.</string>
-    <string name="help">1. Permite el Bluetooth.\n2. Activa \"Puente Mando\" en Accesibilidad.\n\nModo música: arriba/abajo volumen, izquierda/derecha pista, centro play/pausa, voz asistente.\nModo dpad: flechas y centro; voz = atrás.\nEl botón de cámara cambia de modo.</string>
+    <string name="help">1. Permite el Bluetooth.\n2. Activa \"Puente Mando\" en Accesibilidad.\n3. Permite elegir reproductor (acceso a notificaciones; la app no las lee).\n\nModo música: arriba/abajo volumen, izquierda/derecha pista, centro play/pausa, voz asistente.\nModo dpad: flechas y centro; voz = atrás.\nEl botón de cámara cambia de modo.</string>
 </resources>

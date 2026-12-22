@@ -10,10 +10,14 @@ import android.bluetooth.BluetoothGattService;
 import android.bluetooth.BluetoothManager;
 import android.bluetooth.BluetoothProfile;
 import android.content.BroadcastReceiver;
+import android.content.ComponentName;
 import android.content.Context;
 import android.content.Intent;
 import android.content.IntentFilter;
 import android.media.AudioManager;
+import android.media.session.MediaController;
+import android.media.session.MediaSessionManager;
+import android.media.session.PlaybackState;
 import android.os.Handler;
 import android.os.Looper;
 import android.util.Log;
@@ -28,11 +32,13 @@ import java.util.UUID;
 public class BridgeService extends AccessibilityService {
     private static final String TAG = "PuenteMando";
     static final String ADDRESS = "E1:E5:00:00:0E:1A";
+    private static final String MOTO_APP = "vn.tftlink";
 
     private final Handler main = new Handler(Looper.getMainLooper());
     private final ArrayDeque<BluetoothGattDescriptor> pending = new ArrayDeque<>();
     private BluetoothGatt gatt;
     private boolean dpad;
+    private String lastPlayer;
 
     private final BroadcastReceiver bluetooth = new BroadcastReceiver() {
         @Override public void onReceive(Context c, Intent i) {
@@ -161,9 +167,39 @@ public class BridgeService extends AccessibilityService {
     }
 
     private void media(int key) {
+        try {
+            MediaController player = player();
+            if (player == null) {
+                say("Abre antes un reproductor de música");
+                return;
+            }
+            player.dispatchMediaButtonEvent(new KeyEvent(KeyEvent.ACTION_DOWN, key));
+            player.dispatchMediaButtonEvent(new KeyEvent(KeyEvent.ACTION_UP, key));
+            Log.i(TAG, "orden a " + player.getPackageName());
+            return;
+        } catch (SecurityException e) {
+            Log.w(TAG, "sin acceso a notificaciones: decide Android el reproductor");
+        }
         AudioManager audio = getSystemService(AudioManager.class);
         audio.dispatchMediaKeyEvent(new KeyEvent(KeyEvent.ACTION_DOWN, key));
         audio.dispatchMediaKeyEvent(new KeyEvent(KeyEvent.ACTION_UP, key));
+    }
+
+    /** El que suena; si no suena ninguno, el último que sonó. */
+    private MediaController player() {
+        MediaController fallback = null;
+        for (MediaController c : getSystemService(MediaSessionManager.class)
+                .getActiveSessions(new ComponentName(this, SessionAccess.class))) {
+            PlaybackState state = c.getPlaybackState();
+            // La app de la moto finge estar reproduciendo y abre Maps al recibir "play".
+            if (state == null || c.getPackageName().equals(MOTO_APP)) continue;
+            if (state.getState() == PlaybackState.STATE_PLAYING) {
+                lastPlayer = c.getPackageName();
+                return c;
+            }
+            if (fallback == null || c.getPackageName().equals(lastPlayer)) fallback = c;
+        }
+        return fallback;
     }
 
     private void assistant() {
