@@ -89,7 +89,7 @@ public class BridgeService extends AccessibilityService {
         @Override public void onServicesDiscovered(BluetoothGatt g, int status) {
             pending.clear();
             queueNotify(g, "a2a0", "a2a4");
-            queueNotify(g, "a6a0", "a6a4");
+            // No activar a6a4: el mando pasaría a usar ese canal, que omite arriba, abajo y centro.
             next(g);
         }
 
@@ -131,7 +131,6 @@ public class BridgeService extends AccessibilityService {
 
     private void press(Keys.Button button) {
         Log.i(TAG, "boton " + button + " modo " + (dpad ? "dpad" : "musica"));
-        if (button != Keys.Button.CAMERA) say(button + (dpad ? " · dpad" : " · música"));
         if (button == Keys.Button.CAMERA) {
             dpad = !dpad;
             say(dpad ? "Modo DPAD" : "Modo música");

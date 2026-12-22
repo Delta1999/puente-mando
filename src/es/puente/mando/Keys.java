@@ -6,8 +6,8 @@ public final class Keys {
 
     public static Button decode(int code) {
         switch (code) {
-            case 0x05: return Button.UP;
-            case 0x06: return Button.DOWN;
+            case 0x06: return Button.UP;
+            case 0x05: return Button.DOWN;
             case 0x07: return Button.LEFT;
             case 0x08: return Button.RIGHT;
             case 0x09: return Button.CENTER;
