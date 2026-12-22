@@ -63,7 +63,7 @@ public class BridgeService extends AccessibilityService {
         try {
             var adapter = getSystemService(BluetoothManager.class).getAdapter();
             if (adapter == null || !adapter.isEnabled()) return;
-            var device = adapter.getRemoteLeDevice(ADDRESS, BluetoothDevice.ADDRESS_TYPE_RANDOM);
+            var device = adapter.getRemoteLeDevice(ADDRESS, BluetoothDevice.ADDRESS_TYPE_PUBLIC);
             // autoConnect: Android reconecta solo cuando el mando vuelve a encenderse.
             gatt = device.connectGatt(this, true, callback, BluetoothDevice.TRANSPORT_LE);
         } catch (SecurityException e) {
