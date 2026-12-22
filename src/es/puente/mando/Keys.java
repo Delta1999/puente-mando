@@ -11,8 +11,8 @@ public final class Keys {
             case 0x08: return Button.LEFT;
             case 0x07: return Button.RIGHT;
             case 0x09: return Button.CENTER;
-            case 0x1D: return Button.CAMERA;
-            case 0x02: return Button.VOICE;
+            case 0x02: return Button.CAMERA;
+            case 0x1D: return Button.VOICE;
             default: return null;
         }
     }
